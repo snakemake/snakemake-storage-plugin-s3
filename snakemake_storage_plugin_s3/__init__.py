@@ -3,6 +3,7 @@ from typing import Iterable, List, Optional
 from urllib.parse import urlparse
 
 import boto3
+import botocore
 import botocore.exceptions
 import os
 import posixpath
@@ -109,7 +110,7 @@ class StorageProviderSettings(StorageProviderSettingsBase):
     signature_version: Optional[str] = field(
         default=None,
         metadata={
-            "help": "S3 signature version",
+            "help": "S3 signature version (use unsigned for public buckets)",
             "env_var": False,
             "required": False,
         },
@@ -144,7 +145,11 @@ class StorageProvider(StorageProviderBase):
             aws_secret_access_key=self.settings.secret_key,
             aws_session_token=self.settings.token,
             config=boto3.session.Config(
-                signature_version=self.settings.signature_version,
+                signature_version=(
+                    botocore.UNSIGNED
+                    if self.settings.signature_version == "unsigned"
+                    else self.settings.signature_version
+                ),
                 retries={
                     "max_attempts": self.settings.retries,
                     "mode": "standard",
